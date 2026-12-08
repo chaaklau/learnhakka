@@ -23,7 +23,7 @@
       </div>
       <template v-else>
       <div class="view-menu">
-        <button type="button" :class="['ctl-btn', 'view-menu-summary', { active: displayLang !== 'zh' || paperMode || romMode !== 'ruby' || toneStyle === 'numbers' }]" title="顯示設定 Display settings">
+        <button type="button" :class="['ctl-btn', 'view-menu-summary', { active: displayLang !== 'zh' || paperMode || romMode !== 'ruby' || toneStyle !== 'marks' }]" title="顯示設定 Display settings">
           <svg class="ctl-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h4"></path><path d="M12 7h8"></path><circle cx="10" cy="7" r="2"></circle>
             <path d="M4 17h8"></path><path d="M16 17h4"></path><circle cx="14" cy="17" r="2"></circle>
@@ -51,8 +51,11 @@
           </div>
           <div class="view-menu-section">
             <span class="view-menu-label">聲調 Tones</span>
-            <div class="control-group" role="group" aria-label="聲調標示 Tone notation">
-              <button v-for="option in toneOptions" :key="option.value" type="button" :class="['ctl-btn', { active: toneStyle === option.value }]" :aria-pressed="toneStyle === option.value" @click="setToneStyle(option.value)">{{ option.label }}</button>
+            <div class="control-group tone-controls" role="group" aria-label="聲調標示 Tone notation">
+              <button v-for="option in toneOptions" :key="option.value" type="button" :class="['ctl-btn', { active: toneStyle === option.value }]" :aria-pressed="toneStyle === option.value" @click="setToneStyle(option.value)">
+                <span>{{ option.zh }}</span>
+                <span>{{ option.en }}</span>
+              </button>
             </div>
           </div>
           <div class="view-menu-section">
@@ -177,8 +180,11 @@
               </div>
               <div class="view-menu-section">
                 <span class="view-menu-label">聲調 Tones</span>
-                <div class="control-group" role="group" aria-label="聲調標示 Tone notation">
-                  <button v-for="option in toneOptions" :key="option.value" type="button" :class="['ctl-btn', { active: toneStyle === option.value }]" :aria-pressed="toneStyle === option.value" @click="setToneStyle(option.value)">{{ option.label }}</button>
+                <div class="control-group tone-controls" role="group" aria-label="聲調標示 Tone notation">
+                  <button v-for="option in toneOptions" :key="option.value" type="button" :class="['ctl-btn', { active: toneStyle === option.value }]" :aria-pressed="toneStyle === option.value" @click="setToneStyle(option.value)">
+                    <span>{{ option.zh }}</span>
+                    <span>{{ option.en }}</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -424,7 +430,7 @@ const _levelPrefixPath = (() => {
   return idx >= 0 ? p.slice(0, idx) : ''
 })()
 function getLevelHref(level) {
-  const toneQuery = toneStyle.value === 'numbers' ? '#/?tone=numbers' : ''
+  const toneQuery = toneStyle.value === 'marks' ? '' : `#/?tone=${toneStyle.value}`
   return _levelPrefixPath + '/' + level + '/' + toneQuery
 }
 const loading = ref(true)
@@ -436,16 +442,17 @@ const sentenceLexicon = ref(new Map())
 const site = ref({})
 const displayLang = ref(route.query.lang === 'en' ? 'en' : 'zh')
 const romMode = ref(route.query.rom === 'bracket' ? 'bracket' : 'ruby')
-const toneStyle = computed(() => route.query.tone === 'numbers' ? 'numbers' : 'marks')
 const toneOptions = [
-  { value: 'marks', label: '符號 Marks' },
-  { value: 'numbers', label: '數字 Numbers' },
+  { value: 'marks', zh: '符號', en: 'Marks' },
+  { value: 'numbers', zh: '六聲數字', en: 'Six tones' },
+  { value: 'four-tones', zh: '四調數字', en: 'Four tones' },
 ]
+const toneStyle = computed(() => toneOptions.find(option => option.value === route.query.tone)?.value ?? 'marks')
 
 function setToneStyle(style) {
   const query = { ...route.query }
-  if (style === 'numbers') query.tone = style
-  else delete query.tone
+  if (style === 'marks') delete query.tone
+  else query.tone = style
   router.replace({ ...route, query })
 }
 
@@ -1537,7 +1544,7 @@ function navigateTo(p) {
     router.push({ name: 'chapter', params: { id }, query: route.query })
   } else {
     const query = displayLang.value === 'en' ? { lang: 'en' } : {}
-    if (toneStyle.value === 'numbers') query.tone = 'numbers'
+    if (toneStyle.value !== 'marks') query.tone = toneStyle.value
     router.push({ name: p, query })
   }
   sidebarOpen.value = false
@@ -1907,6 +1914,10 @@ watch(audioBarEl, (el) => {
 }
 .lang-controls .ctl-btn {
   min-width: 3rem;
+}
+.tone-controls .ctl-btn {
+  flex-direction: column;
+  gap: 0.12rem;
 }
 .rom-choice {
   min-width: 4.7rem;

@@ -3,10 +3,12 @@ import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { formatRomanisation, romToDiacritics } from '../src/romanization.js'
 
-test('lets readers choose tone marks or the original tone numbers', () => {
-  const reading = 'ngai2, si3 si4 sit5 sit6!'
-  assert.equal(formatRomanisation(reading), 'ngāi, sĭ sì sĭt sìt!')
+test('lets readers choose tone marks, six tone numbers, or four tone numbers', () => {
+  const reading = 'si1 ngai2, si3 si4 sit5 sit6!'
+  assert.equal(formatRomanisation(reading), 'sí ngāi, sĭ sì sĭt sìt!')
   assert.equal(formatRomanisation(reading, 'numbers'), reading)
+  assert.equal(formatRomanisation(reading, 'four-tones'), 'si1 ngai2, si3 si4 sit3 sit4!')
+  assert.equal(formatRomanisation('sit5-sit6 (56)', 'four-tones'), 'sit3-sit4 (56)')
 })
 
 test('renders all six tones, with a breve for tones 3 and 5', () => {

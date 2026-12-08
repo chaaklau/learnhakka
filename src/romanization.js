@@ -9,6 +9,10 @@ export function romToDiacritics(pron) {
 }
 
 export function formatRomanisation(pron, toneStyle) {
-  return toneStyle === 'numbers' ? pron : romToDiacritics(pron)
+  if (!pron || toneStyle === 'numbers') return pron
+  if (toneStyle === 'four-tones') {
+    return pron.replace(/([a-z])([56])(?!\d)/gi, (_, letter, tone) => letter + (Number(tone) - 2))
+  }
+  return romToDiacritics(pron)
 }
 
