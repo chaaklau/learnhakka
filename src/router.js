@@ -15,7 +15,8 @@ const routes = [
 export default createRouter({
   history: createWebHashHistory(),
   routes,
-  scrollBehavior() {
+  scrollBehavior(to, from) {
+    if (to.path === from.path && to.query.tone !== from.query.tone) return false
     return { top: 0 }
   },
 })

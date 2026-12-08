@@ -23,13 +23,13 @@
       </div>
       <template v-else>
       <div class="view-menu">
-        <div :class="['ctl-btn', 'view-menu-summary', { active: displayLang !== 'zh' || (page === 'textbook' && (paperMode || romMode !== 'ruby')) }]" title="顯示設定 Display settings">
+        <button type="button" :class="['ctl-btn', 'view-menu-summary', { active: displayLang !== 'zh' || paperMode || romMode !== 'ruby' || toneStyle === 'numbers' }]" title="顯示設定 Display settings">
           <svg class="ctl-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h4"></path><path d="M12 7h8"></path><circle cx="10" cy="7" r="2"></circle>
             <path d="M4 17h8"></path><path d="M16 17h4"></path><circle cx="14" cy="17" r="2"></circle>
           </svg>
           <span>顯示 Display</span>
-        </div>
+        </button>
         <div class="view-menu-panel">
           <div class="view-menu-section">
             <span class="view-menu-label">譯文 Translation</span>
@@ -42,11 +42,17 @@
             <span class="view-menu-label">讀音 Pronunciation</span>
             <div class="control-group rom-controls" role="group" aria-label="讀音顯示 Pronunciation display">
               <button type="button" :class="['ctl-btn', 'rom-choice', { active: romMode === 'ruby' }]" :aria-pressed="romMode === 'ruby'" title="讀音在字上 Pronunciation above the word" @click="romMode = 'ruby'">
-                <ruby class="ctl-example">厓<rt>ngāi</rt></ruby>
+                <ruby class="ctl-example">厓<rt>{{ displayRom('ngai2') }}</rt></ruby>
               </button>
               <button type="button" :class="['ctl-btn', 'rom-choice', { active: romMode === 'bracket' }]" :aria-pressed="romMode === 'bracket'" title="讀音在字後 Pronunciation after the word" @click="romMode = 'bracket'">
-                <span class="ctl-example">厓<span class="ctl-rom">[ngāi]</span></span>
+                <span class="ctl-example">厓<span class="ctl-rom">[{{ displayRom('ngai2') }}]</span></span>
               </button>
+            </div>
+          </div>
+          <div class="view-menu-section">
+            <span class="view-menu-label">聲調 Tones</span>
+            <div class="control-group" role="group" aria-label="聲調標示 Tone notation">
+              <button v-for="option in toneOptions" :key="option.value" type="button" :class="['ctl-btn', { active: toneStyle === option.value }]" :aria-pressed="toneStyle === option.value" @click="setToneStyle(option.value)">{{ option.label }}</button>
             </div>
           </div>
           <div class="view-menu-section">
@@ -143,13 +149,13 @@
         </div>
         <div v-if="slidesMode && !exportMode" class="slide-tool-bar">
           <div class="slide-display-menu">
-            <div class="slide-tool-btn slide-display-summary" title="顯示設定 Display settings">
+            <button type="button" class="slide-tool-btn slide-display-summary" title="顯示設定 Display settings">
               <svg class="ctl-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 7h4"></path><path d="M12 7h8"></path><circle cx="10" cy="7" r="2"></circle>
                 <path d="M4 17h8"></path><path d="M16 17h4"></path><circle cx="14" cy="17" r="2"></circle>
               </svg>
               <span>顯示 Display</span>
-            </div>
+            </button>
             <div class="slide-display-panel">
               <div class="view-menu-section">
                 <span class="view-menu-label">譯文 Translation</span>
@@ -162,11 +168,17 @@
                 <span class="view-menu-label">讀音 Pronunciation</span>
                 <div class="control-group rom-controls" role="group" aria-label="讀音顯示 Pronunciation display">
                   <button type="button" :class="['ctl-btn', 'rom-choice', { active: romMode === 'ruby' }]" :aria-pressed="romMode === 'ruby'" title="讀音在字上 Pronunciation above the word" @click="romMode = 'ruby'">
-                    <ruby class="ctl-example">厓<rt>ngai</rt></ruby>
+                    <ruby class="ctl-example">厓<rt>{{ displayRom('ngai2') }}</rt></ruby>
                   </button>
                   <button type="button" :class="['ctl-btn', 'rom-choice', { active: romMode === 'bracket' }]" :aria-pressed="romMode === 'bracket'" title="讀音在字後 Pronunciation after the word" @click="romMode = 'bracket'">
-                    <span class="ctl-example">厓<span class="ctl-rom">[ngai]</span></span>
+                    <span class="ctl-example">厓<span class="ctl-rom">[{{ displayRom('ngai2') }}]</span></span>
                   </button>
+                </div>
+              </div>
+              <div class="view-menu-section">
+                <span class="view-menu-label">聲調 Tones</span>
+                <div class="control-group" role="group" aria-label="聲調標示 Tone notation">
+                  <button v-for="option in toneOptions" :key="option.value" type="button" :class="['ctl-btn', { active: toneStyle === option.value }]" :aria-pressed="toneStyle === option.value" @click="setToneStyle(option.value)">{{ option.label }}</button>
                 </div>
               </div>
             </div>
@@ -301,7 +313,7 @@
                 </ol>
               </template>
 
-              <TimeExpressionsDiagram v-else-if="block.type === 'table'" :block="block" :rom-mode="romMode" />
+              <TimeExpressionsDiagram v-else-if="block.type === 'table'" :block="block" :rom-mode="romMode" :tone-style="toneStyle" />
 
               <div v-else class="note-item fallback">
                 <p>Unsupported block: {{ block.type }}</p>
@@ -384,7 +396,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { romToDiacritics } from './romanization.js'
+import { formatRomanisation, romToDiacritics } from './romanization.js'
 import TimeExpressionsDiagram from './components/TimeExpressionsDiagram.vue'
 import _indexJson from '../public/data/index.json'
 import _siteJson from '../public/data/site.json'
@@ -412,7 +424,8 @@ const _levelPrefixPath = (() => {
   return idx >= 0 ? p.slice(0, idx) : ''
 })()
 function getLevelHref(level) {
-  return _levelPrefixPath + '/' + level + '/'
+  const toneQuery = toneStyle.value === 'numbers' ? '#/?tone=numbers' : ''
+  return _levelPrefixPath + '/' + level + '/' + toneQuery
 }
 const loading = ref(true)
 const lessons = ref([])
@@ -423,6 +436,23 @@ const sentenceLexicon = ref(new Map())
 const site = ref({})
 const displayLang = ref(route.query.lang === 'en' ? 'en' : 'zh')
 const romMode = ref(route.query.rom === 'bracket' ? 'bracket' : 'ruby')
+const toneStyle = computed(() => route.query.tone === 'numbers' ? 'numbers' : 'marks')
+const toneOptions = [
+  { value: 'marks', label: '符號 Marks' },
+  { value: 'numbers', label: '數字 Numbers' },
+]
+
+function setToneStyle(style) {
+  const query = { ...route.query }
+  if (style === 'numbers') query.tone = style
+  else delete query.tone
+  router.replace({ ...route, query })
+}
+
+function displayRom(pron) {
+  return formatRomanisation(pron, toneStyle.value)
+}
+
 const slideNavVisible = ref(true)
 let slideNavTimer = null
 const currentSlide = ref(0)
@@ -781,7 +811,7 @@ function formatNoteText(text) {
   // Support **bold**
   result = result.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
   // Support `code` as crimson inline
-  result = result.replace(/`(.*?)`/g, (_, rom) => '<span class="note-rom">' + romToDiacritics(rom) + '</span>')
+  result = result.replace(/`(.*?)`/g, (_, rom) => '<span class="note-rom">' + displayRom(rom) + '</span>')
   return result
 }
 
@@ -816,7 +846,7 @@ function renderWithRuby(text, rom) {
         if (!isRubyBaseChar(ch)) {
           out += escapeHtml(ch)
         } else if (si < syls.length) {
-          out += '<span class="ruby"><span class="rb">' + escapeHtml(ch) + '</span><span class="rt">' + escapeHtml(romToDiacritics(syls[si])) + '</span></span>'
+          out += '<span class="ruby"><span class="rb">' + escapeHtml(ch) + '</span><span class="rt">' + escapeHtml(displayRom(syls[si])) + '</span></span>'
           si++
         } else {
           out += escapeHtml(ch)
@@ -866,7 +896,7 @@ function renderBracketRomText(text, units, state) {
       const ch = str[i]
       if (isRubyBoundary(ch)) {
         if (word) {
-          out += escapeHtml(word) + '<span class="rom-bracket">[' + escapeHtml(romToDiacritics(unit)) + ']</span>'
+          out += escapeHtml(word) + '<span class="rom-bracket">[' + escapeHtml(displayRom(unit)) + ']</span>'
           word = ''
         }
         out += renderRubyBoundary(ch)
@@ -879,7 +909,7 @@ function renderBracketRomText(text, units, state) {
     }
 
     if (word) {
-      out += escapeHtml(word) + '<span class="rom-bracket">[' + escapeHtml(romToDiacritics(unit)) + ']</span>'
+      out += escapeHtml(word) + '<span class="rom-bracket">[' + escapeHtml(displayRom(unit)) + ']</span>'
     }
   }
 
@@ -925,7 +955,7 @@ function renderTokenRuby(token) {
   const entry = getLexiconEntry(token)
   if (hak === '＿') {
     return entry.rom
-      ? '<span class="drill-blank">' + escapeHtml(romToDiacritics(entry.rom)) + '</span>'
+      ? '<span class="drill-blank">' + escapeHtml(displayRom(entry.rom)) + '</span>'
       : '＿'
   }
   if (entry.rom) return renderWithRuby(hak, entry.rom)
@@ -989,13 +1019,13 @@ function renderTitleRuby(raw) {
           const roms = romSyllables(bestEntry.rom)
           out += '<span class="title-word">'
           if (romMode.value === 'bracket') {
-            out += escapeHtml(word) + '<span class="rom-bracket">[' + escapeHtml(romToDiacritics(roms.join(' '))) + ']</span>'
+            out += escapeHtml(word) + '<span class="rom-bracket">[' + escapeHtml(displayRom(roms.join(' '))) + ']</span>'
           } else {
             // Render each character with its rom syllable
             let si = 0
             for (const c of word) {
               if (si < roms.length) {
-                out += '<span class="ruby"><span class="rb">' + escapeHtml(c) + '</span><span class="rt">' + escapeHtml(romToDiacritics(roms[si])) + '</span></span>'
+                out += '<span class="ruby"><span class="rb">' + escapeHtml(c) + '</span><span class="rt">' + escapeHtml(displayRom(roms[si])) + '</span></span>'
                 si++
               } else {
                 out += escapeHtml(c)
@@ -1506,7 +1536,9 @@ function navigateTo(p) {
     const id = currentLessonId.value || lessons.value[0]?.id || 1
     router.push({ name: 'chapter', params: { id }, query: route.query })
   } else {
-    router.push({ name: p, query: displayLang.value === 'en' ? { lang: 'en' } : {} })
+    const query = displayLang.value === 'en' ? { lang: 'en' } : {}
+    if (toneStyle.value === 'numbers') query.tone = 'numbers'
+    router.push({ name: p, query })
   }
   sidebarOpen.value = false
 }
@@ -1803,7 +1835,8 @@ watch(audioBarEl, (el) => {
 .view-menu {
   position: relative;
 }
-.view-menu:hover {
+.view-menu:hover,
+.view-menu:focus-within {
   z-index: 40;
 }
 .view-menu-summary {
@@ -1838,7 +1871,8 @@ watch(audioBarEl, (el) => {
   right: 0;
   height: 0.6rem;
 }
-.view-menu:hover .view-menu-panel {
+.view-menu:hover .view-menu-panel,
+.view-menu:focus-within .view-menu-panel {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
@@ -3118,7 +3152,8 @@ watch(audioBarEl, (el) => {
 .slide-display-menu {
   position: relative;
 }
-.slide-display-menu:hover {
+.slide-display-menu:hover,
+.slide-display-menu:focus-within {
   z-index: 25;
 }
 .slide-display-panel {
@@ -3148,7 +3183,8 @@ watch(audioBarEl, (el) => {
   right: 0;
   height: 0.6rem;
 }
-.slide-display-menu:hover .slide-display-panel {
+.slide-display-menu:hover .slide-display-panel,
+.slide-display-menu:focus-within .slide-display-panel {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;

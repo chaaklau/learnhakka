@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
-import { romToDiacritics } from '../src/romanization.js'
+import { formatRomanisation, romToDiacritics } from '../src/romanization.js'
+
+test('lets readers choose tone marks or the original tone numbers', () => {
+  const reading = 'ngai2, si3 si4 sit5 sit6!'
+  assert.equal(formatRomanisation(reading), 'ngāi, sĭ sì sĭt sìt!')
+  assert.equal(formatRomanisation(reading, 'numbers'), reading)
+})
 
 test('renders all six tones, with a breve for tones 3 and 5', () => {
   assert.equal(romToDiacritics('si1 si2 si3 si4 sit5 sit6'), 'sí sī sĭ sì sĭt sìt')

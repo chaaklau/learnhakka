@@ -37,7 +37,7 @@
           <path v-else d="M-9 6a9 9 0 0 1 16-5M7-3v5H2M9 8a9 9 0 0 1-16 5M-7 17v-5h5" class="icon-stroke" />
         </g>
         <g v-for="(cell, ci) in [row.label, ...row.cells]" :key="ci" :transform="`translate(${ci * 240 + (ci ? 120 : 141)}, 0)`">
-          <text v-if="cell.rom" x="0" :y="romMode === 'bracket' ? 89 : 41" class="pronunciation">{{ romMode === 'bracket' ? `[${romToDiacritics(cell.rom)}]` : romToDiacritics(cell.rom) }}</text>
+          <text v-if="cell.rom" x="0" :y="romMode === 'bracket' ? 89 : 41" class="pronunciation">{{ romMode === 'bracket' ? `[${displayRom(cell.rom)}]` : displayRom(cell.rom) }}</text>
           <text v-if="cell.hak" x="0" :y="romMode === 'bracket' ? 55 : 75" class="hakka">{{ cell.hak }}</text>
           <text v-if="cell.zh" x="0" :y="cell.hak ? 114 : 76" class="meaning">{{ cell.zh }}</text>
         </g>
@@ -50,14 +50,22 @@
 
 <script setup>
 import { computed } from 'vue'
-import { romToDiacritics } from '../romanization.js'
+import { formatRomanisation } from '../romanization.js'
 
-const props = defineProps({ block: { type: Object, required: true }, romMode: { type: String, default: 'ruby' } })
+const props = defineProps({
+  block: { type: Object, required: true },
+  romMode: { type: String, default: 'ruby' },
+  toneStyle: { type: String, default: 'marks' },
+})
 const id = computed(() => `time-${props.block.id}`)
 const height = computed(() => 92 + props.block.rows.length * 132)
 const description = computed(() => props.block.rows.map(row =>
-  [row.label.zh, ...row.cells.map((cell, i) => `${props.block.headers[i + 1]}：${cell.hak} (${romToDiacritics(cell.rom)})`)].join('，')
+  [row.label.zh, ...row.cells.map((cell, i) => `${props.block.headers[i + 1]}：${cell.hak} (${displayRom(cell.rom)})`)].join('，')
 ).join('；'))
+
+function displayRom(pron) {
+  return formatRomanisation(pron, props.toneStyle)
+}
 </script>
 
 <style scoped>

@@ -8,3 +8,7 @@ export function romToDiacritics(pron) {
   ).normalize('NFC')
 }
 
+export function formatRomanisation(pron, toneStyle) {
+  return toneStyle === 'numbers' ? pron : romToDiacritics(pron)
+}
+
